@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VoicePilot — ERD & Architecture Diagram</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/lucide@1.8.0/dist/umd/lucide.min.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        navy: {
+                            50: '#f0f4ff',
+                            100: '#e0e8ff',
+                            200: '#c7d4fe',
+                            300: '#a4b8fc',
+                            400: '#7b93f8',
+                            500: '#5b70f1',
+                            600: '#4550e5',
+                            700: '#3740ca',
+                            800: '#1e293b',
+                            900: '#0f172a',
+                            950: '#080e1e',
+                        },
+                        vp: {
+                            blue: '#3b82f6',
+                            purple: '#8b5cf6',
+                            orange: '#f59e0b',
+                            green: '#10b981',
+                            red: '#ef4444',
+                            amber: '#f59e0b',
+                            cyan: '#06b6d4',
+                            teal: '#14b8a6',
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        :root {
+            --bg-primary: #ffffff;
+            --bg-secondary: #f8fafc;
+            --bg-tertiary: #f1f5f9;
+            --bg-card: #ffffff;
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --text-muted: #94a3b8;
+            --border-color: #e2e8f0;
+            --border-subtle: #f1f5f9;
+            --shadow-color: rgba(15, 23, 42, 0.08);
+            --nav-bg: #0f172a;
+            --nav-text: #ffffff;
+        }
+        .dark {
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --bg-tertiary: #334155;
+            --bg-card: #1e293b;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --border-color: #334155;
+            --border-subtle: #1e293b;
+            --shadow-color: rgba(0, 0, 0, 0.3);
+            --nav-bg: #080e1e;
+            --nav-text: #f1f5f9;
+        }
+        body {
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            transition: background 0.3s, color 0.3s;
+        }
+        .card-surface {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            box-shadow: 0 1px 3px var(--shadow-color);
+            transition: all 0.3s;
+        }
+        .card-surface:hover {
+            box-shadow: 0 4px 12px var(--shadow-color);
+            transform: translateY(-1px);
+        }
+        .stats-bar {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+        }
+        .section-bg {
+            background: var(--bg-secondary);
+        }
+        .text-primary-c { color: var(--text-primary); }
+        .text-secondary-c { color: var(--text-secondary); }
+        .text-muted-c { color: var(--text-muted); }
+        .border-c { border-color: var(--border-color); }
+        .bg-card-c { background: var(--bg-card); }
+        .bg-primary-c { background: var(--bg-primary); }
+        .bg-secondary-c { background: var(--bg-secondary); }
+        .bg-tertiary-c { background: var(--bg-tertiary); }
+
+        @keyframes pulse-arrow {
+            0%, 100% { opacity: 0.4; transform: translateY(0); }
+            50% { opacity: 1; transform: translateY(4px); }
+        }
+        .arrow-pulse {
+            animation: pulse-arrow 1.8s ease-in-out infinite;
+        }
+        @keyframes flow-down {
+            0% { background-position: 0 0; }
+            100% { background-position: 0 20px; }
+        }
+        .flow-line {
+            width: 3px;
+            height: 40px;
+            margin: 0 auto;
+            background: repeating-linear-gradient(
+                to bottom,
+                var(--text-muted) 0px,
+                var(--text-muted) 6px,
+                transparent 6px,
+                transparent 12px
+            );
+            background-size: 3px 12px;
+            animation: flow-down 0.8s linear infinite;
+        }
+
+        .pk-row { background: rgba(251, 191, 36, 0.08); }
+        .dark .pk-row { background: rgba(251, 191, 36, 0.12); }
+        .fk-row { background: rgba(59, 130, 246, 0.06); }
+        .dark .fk-row { background: rgba(59, 130, 246, 0.10); }
+
+        .tab-btn-style {
+            transition: all 0.2s;
+        }
+        .tab-btn-style.active {
+            border-bottom: 3px solid #3b82f6;
+            color: #3b82f6;
+            font-weight: 600;
+        }
+        .dark .tab-btn-style.active {
+            border-bottom-color: #60a5fa;
+            color: #60a5fa;
+        }
+
+        .erd-card .columns-body {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.4s ease;
+        }
+        .erd-card.expanded .columns-body {
+            max-height: 600px;
+        }
+        .erd-card .expand-icon {
+            transition: transform 0.3s;
+        }
+        .erd-card.expanded .expand-icon {
+            transform: rotate(180deg);
+        }
+
+        .tech-sidebar {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+        }
+
+        .agent-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+        }
+
+        .rel-table tr:nth-child(even) {
+            background: var(--bg-secondary);
+        }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--text-muted); border-radius: 3px; }
+    </style>
+</head>
+<body data-id="0" class="font-sans min-h-screen flex flex-col">
+    <app-icon data-id="1" hidden data-icon="mic" data-palette="Blue"></app-icon>
+
+    <!-- NAVBAR -->
+    <nav data-id="2" id="navbar-a1b2" class="sticky top-0 z-50 px-4 md:px-6 py-3 flex items-center justify-between" style="background: var(--nav-bg); color: var(--nav-text);">
+        <div data-id="3" class="flex items-center gap-3">
+            <span data-id="4" class="text-2xl">🎙️</span>
+            <div data-id="5">
+                <h1 data-id="6" class="text-lg md:text-xl font-bold tracking-tight text-white">VoicePilot</h1>
+                <p data-id="7" class="text-xs text-slate-400 hidden sm:block">AI Meeting Intelligence Platform — Evas Edge AI LLC</p>
+            </div>
+        </div>
+        <div data-id="8" class="flex items-center gap-2 md:gap-4">
+            <button data-id="9" id="theme-toggle-btn" class="p-2 rounded-lg hover:bg-white/10 transition-colors" aria-label="Toggle theme">
+                <i data-id="10" data-lucide="sun" class="w-5 h-5 text-yellow-300 dark-icon hidden"></i>
+                <i data-id="11" data-lucide="moon" class="w-5 h-5 text-slate-300 light-icon"></i>
+            </button>
+            <button data-id="12" id="mobile-menu-btn" class="md:hidden p-2 rounded-lg hover:bg-white/10">
+                <i data-id="13" data-lucide="menu" class="w-6 h-6 text-white"></i>
+            </button>
+        </div>
+    </nav>
+
+    <!-- MOBILE MENU -->
+    <nav data-id="14" id="mobile-menu" class="hidden fixed inset-0 z-50 flex flex-col p-6" style="background: var(--nav-bg);">
+        <button data-id="15" id="mobile-menu-close" class="self-end p-2 mb-4">
+            <i data-id="16" data-lucide="x" class="w-6 h-6 text-white"></i>
+        </button>
+        <button data-id="17" class="mobile-tab-btn text-left px-4 py-3 rounded-xl text-white hover:bg-white/10 text-lg" data-tab="erd">📊 Database ERD</button>
+        <button data-id="18" class="mobile-tab-btn text-left px-4 py-3 rounded-xl text-white hover:bg-white/10 text-lg mt-2" data-tab="pipeline">🏗️ AI Pipeline Architecture</button>
+    </nav>
+
+    <!-- TAB SWITCHER -->
+    <div data-id="19" id="tab-bar-x1y2" class="border-b border-c bg-card-c">
+        <div data-id="20" class="max-w-7xl mx-auto px-4 md:px-6 flex">
+            <button data-id="21" class="tab-btn-style active px-4 md:px-6 py-3 text-sm md:text-base text-secondary-c border-b-3 border-transparent" data-tab="erd">
+                📊 Database ERD
+            </button>
+            <button data-id="22" class="tab-btn-style px-4 md:px-6 py-3 text-sm md:text-base text-secondary-c border-b-3 border-transparent" data-tab="pipeline">
+                🏗️ AI Pipeline Architecture
+            </button>
+        </div>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <main data-id="23" class="flex-1">
+
+        <!-- ==================== TAB 1: DATABASE ERD ==================== -->
+        <section data-id="24" id="tab-erd" class="tab-content">
+            <!-- Stats Bar -->
+            <div data-id="25" class="max-w-7xl mx-auto px-4 md:px-6 mt-4">
+                <div data-id="26" class="stats-bar rounded-xl px-4 py-3 flex flex-wrap items-center gap-3 md:gap-6 text-xs md:text-sm font-medium">
+                    <span data-id="27" class="flex items-center gap-1.5"><i data-id="28" data-lucide="table" class="w-4 h-4 text-vp-blue"></i><span data-id="29" class="text-primary-c">12 Tables</span></span>
+                    <span data-id="30" class="text-muted-c">|</span>
+                    <span data-id="31" class="flex items-center gap-1.5"><i data-id="32" data-lucide="link" class="w-4 h-4 text-vp-purple"></i><span data-id="33" class="text-primary-c">11 Relationships</span></span>
+                    <span data-id="34" class="text-muted-c">|</span>
+                    <span data-id="35" class="flex items-center gap-1.5"><i data-id="36" data-lucide="database" class="w-4 h-4 text-vp-green"></i><span data-id="37" class="text-primary-c">PostgreSQL + Redis + Pinecone</span></span>
+                    <span data-id="38" class="text-muted-c">|</span>
+                    <span data-id="39" class="flex items-center gap-1.5"><i data-id="40" data-lucide="key-round" class="w-4 h-4 text-vp-amber"></i><span data-id="41" class="text-primary-c">UUID Primary Keys</span></span>
+                </div>
+            </div>
+
+            <!-- Color Legend -->
+            <div data-id="42" class="max-w-7xl mx-auto px-4 md:px-6 mt-3">
+                <div data-id="43" class="flex flex-wrap gap-2 md:gap-4 text-xs font-medium">
+                    <span data-id="44" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300">🔵 Core Entity</span>
+                    <span data-id="45" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300">🟣 AI Pipeline</span>
+                    <span data-id="46" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300">🟠 Vector/Embedding</span>
+                    <span data-id="47" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300">🟢 Output</span>
+                    <span data-id="48" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300">🔴 Ops/Logs</span>
+                    <span data-id="49" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-yellow-100 text-yellow-700 dark:bg-yellow-900/40 dark:text-yellow-300">🟡 MLOps</span>
+                </div>
+            </div>
+
+            <!-- ERD Cards Grid -->
+            <div data-id="50" id="erd-grid-c3d4" class="max-w-7xl mx-auto px-4 md:px-6 py-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- Cards will be injected by JS -->
+            </div>
+
+            <!-- Relationships Table -->
+            <div data-id="51" class="max-w-7xl mx-auto px-4 md:px-6 pb-8">
+                <h3 data-id="52" class="text-lg font-bold text-primary-c mb-3 flex items-center gap-2">
+                    <i data-id="53" data-lucide="git-branch" class="w-5 h-5 text-vp-purple"></i> Foreign Key Relationships
+                </h3>
+                <div data-id="54" class="overflow-x-auto rounded-xl card-surface">
+                    <table data-id="55" class="rel-table w-full text-sm">
+                        <thead data-id="56">
+                            <tr data-id="57" class="border-b border-c">
+                                <th data-id="58" class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-c">From Table</th>
+                                <th data-id="59" class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-c">FK Column</th>
+                                <th data-id="60" class="px-4 py-3 text-center text-xs font-semibold uppercase tracking-wider text-muted-c">→</th>
+                                <th data-id="61" class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-c">To Table</th>
+                                <th data-id="62" class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-c">PK Column</th>
+                                <th data-id="63" class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-c">Type</th>
+                            </tr>
+                        </thead>
+                        <tbody data-id="64" id="rel-table-body" class="text-primary-c">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 2: AI PIPELINE ==================== -->
+        <section data-id="65" id="tab-pipeline" class="tab-content hidden">
+            <!-- Stats Bar -->
+            <div data-id="66" class="max-w-7xl mx-auto px-4 md:px-6 mt-4">
+                <div data-id="67" class="stats-bar rounded-xl px-4 py-3 flex flex-wrap items-center gap-3 md:gap-6 text-xs md:text-sm font-medium">
+                    <span data-id="68" class="flex items-center gap-1.5"><i data-id="69" data-lucide="layers" class="w-4 h-4 text-vp-blue"></i><span data-id="70" class="text-primary-c">8 Pipeline Stages</span></span>
+                    <span data-id="71" class="text-muted-c">|</span>
+                    <span data-id="72" class="flex items-center gap-1.5"><i data-id="73" data-lucide="bot" class="w-4 h-4 text-vp-green"></i><span data-id="74" class="text-primary-c">3 Autonomous Agents</span></span>
+                    <span data-id="75" class="text-muted-c">|</span>
+                    <span data-id="76" class="flex items-center gap-1.5"><i data-id="77" data-lucide="zap" class="w-4 h-4 text-vp-purple"></i><span data-id="78" class="text-primary-c">End-to-End LLM Pipeline</span></span>
+                    <span data-id="79" class="text-muted-c">|</span>
+                    <span data-id="80" class="flex items-center gap-1.5"><i data-id="81" data-lucide="shield-check" class="w-4 h-4 text-vp-amber"></i><span data-id="82" class="text-primary-c">MLOps + Observability</span></span>
+                </div>
+            </div>
+
+            <!-- Pipeline + Sidebar Layout -->
+            <div data-id="83" class="max-w-7xl mx-auto px-4 md:px-6 py-6 flex flex-col lg:flex-row gap-6">
+                <!-- Pipeline Stages (Center) -->
+                <div data-id="84" class="flex-1 flex flex-col items-center">
+
+                    <!-- STAGE 1 -->
+                    <div data-id="85" class="w-full max-w-2xl card-surface rounded-2xl p-5 border-l-4 border-blue-500">
+                        <div data-id="86" class="flex items-center gap-2 mb-2">
+                            <span data-id="87" class="text-xs font-bold uppercase tracking-wider text-blue-500">Stage 1</span>
+                            <span data-id="88" class="px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300">Ingestion</span>
+                        </div>
+                        <h4 data-id="89" class="text-base font-bold text-primary-c flex items-center gap-2">🎤 Audio Upload & Storage</h4>
+                        <div data-id="90" class="mt-2 flex flex-wrap gap-2 text-xs">
+                            <span data-id="91" class="px-2 py-1 rounded-lg bg-tertiary-c text-secondary-c">Audio Upload</span>
+                            <span data-id="92" class="text-muted-c">→</span>
+                            <span data-id="93" class="px-2 py-1 rounded-lg bg-tertiary-c text-secondary-c">FastAPI Endpoint</span>
+                            <span data-id="94" class="text-muted-c">→</span>
+                            <span data-id="95" class="px-2 py-1 rounded-lg bg-tertiary-c text-secondary-c">Azure Blob Storage</span>
+                        </div>
+                        <p data-id="96" class="text-xs text-muted-c mt-2"><span data-id="97" class="font-semibold text-secondary-c">Tech:</span> FastAPI, Python, Azure Blob, .env secrets</p>
+                    </div>
+                    <div data-id="98" class="flex flex-col items-center my-1"><div data-id="99" class="flow-line"></div><i data-id="100" data-lucide="chevron-down" class="w-5 h-5 text-vp-purple arrow-pulse"></i></div>
+
+                    <!-- STAGE 2 -->
+                    <div data-id="101" class="w-full max-w-2xl card-surface rounded-2xl p-5 border-l-4 border-purple-500">
+                        <div data-id="102" class="flex items-center gap-2 mb-2">
+                            <span data-id="103" class="text-xs font-bold uppercase tracking-wider text-purple-500">Stage 2</span>
+                            <span data-id="104" class="px-2 py-0.5 rounded-full text-xs font-semibold bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300">Transcription</span>
+                        </div>
+                        <h4 data-id="105" class="text-base font-bold text-primary-c flex items-center gap-2">🗣️ Whisper Transcription</h4>
+                        <div data-id="106" class="mt-2 flex flex-wrap gap-2 text-xs">
+                            <span data-id="107" class="px-2 py-1 rounded-lg bg-tertiary-c text-secondary-c">OpenAI Whisper (large-v3)</span>
+                            <span data-id="108" class="text-muted-c">→</span>
+                            <span data-id="109" class="px-2 py-1 rounded-lg bg-tertiary-c text-secondary-c">Speaker Diarization</span>
+                            <span data-id="110" class="text-muted-c">→</span>
+                            <span data-id="111" class="px-2 py-1 rounded-lg bg-tertiary-c text-secondary-c">Language Detection</span>
+                        </div>
+                        <p data-id="112" class="text-xs text-muted-c mt-2"><span data-id="113" class="font-semibold text-secondary-c">Output:</span> Raw transcript text + speaker labels</p>
+                        <p data-id="114" class="text-xs text-muted-c"><span data-id="115" class="font-semibold text-secondary-c">Stored in:</span> PostgreSQL (Transcripts + Speakers tables)</p>
+                    </div>
+                    <div data-id="116" class="flex flex-col items-center my-1"><div data-id="117" class="flow-line"></div><i data-id="118" data-lucide="chevron-down" class="w-5 h-5 text-vp-purple arrow-pulse" style="animation-delay:0.2s"></i></div>
+
+                    <!-- STAGE 3 -->
+                    <div data-id="119" class="w-full max-w-2xl card-surface rounded-2xl p-5 border-l-4 border-purple-500">
+                        <div data-id="120" class="flex items-center gap-2 mb-2">
+                            <span data-id="121" class="text-xs font-bold uppercase tracking-wider text-purple-500">Stage 3</span>
+                            <span data-id="122" class="px-2 py-0.5 rounded-full text-xs font-semibold bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300">Chunking</span>
+                        </div>
+                        <h4 data-id="123" class="text-base font-bold text-primary-c flex items-center gap-2">✂️ Semantic Chunking</h4>
+                        <div data-id="124" class="mt-2 flex flex-wrap gap-2 text-xs">
+                            <span data-id="125" class="px-2 py-1 rounded-lg bg-tertiary-c text-secondary-c">Semantic Chunking</span>
+                            <span data-id="126" class="text-muted-c">→</span>
+                            <span data-id="127" class="px-2 py-1 rounded-lg bg-tertiary-c text-secondary-c">Token Counting (tiktoken)</span>
+                            <span data-id="128" class="text-muted-c">→</span>
+                            <span data-id="129" class="px-2 py-1 rounded-lg bg-tertiary-c text-secondary-c">Overlap Sliding Window</span>
+                        </div>
+                        <p data-id="130" class="text-xs text-muted-c mt-2"><span data-id="131" class="font-semibold text-secondary-c">Config:</span> Chunk size: 512 tokens | Overlap: 50 tokens</p>
+                        <p data-id="132" class="text-xs text-muted-c"><span data-id="133" class="font-semibold text-secondary-c">Stored in:</span> PostgreSQL (Chunks table)</p>
+                    </div>
+                    <div data-id="134" class="flex flex-col items-center my-1"><div data-id="135" class="flow-line"></div><i data-id="136" data-lucide="chevron-down" class="w-5 h-5 text-vp-orange arrow-pulse" style="animation-delay:0.4s"></i></div>
+
+                    <!-- STAGE 4 -->
+                    <div data-id="137" class="w-full max-w-2xl card-surface rounded-2xl p-5 border-l-4 border-orange-500">
+                        <div data-id="138" class="flex items-center gap-2 mb-2">
+                            <span data-id="139" class="text-xs font-bold uppercase tracking-wider text-orange-500">Stage 4</span>
+                            <span data-id="140" class="px-2 py-0.5 rounded-full text-xs font-semibold bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300">Embedding</span>
+                        </div>
+                        <h4 data-id="141" class="text-base font-bold text-primary-c flex items-center gap-2">🔢 Vector Embedding</h4>
+                        <div data-id="142" class="mt-2 flex flex-wrap gap-2 text-xs">
+                            <span data-id="143" class="px-2 py-1 rounded-lg bg-tertiary-c text-secondary-c">text-embedding-3-large</span>
+                            <span data-id="144" class="text-muted-c">→</span>
+                            <span data-id="145" class="px-2 py-1 rounded-lg bg-tertiary-c text-secondary-c">1536-dim Vectors</span>
+                        </div>
+                        <p data-id="146" class="text-xs text-muted-c mt-2"><span data-id="147" class="font-semibold text-secondary-c">Cache:</span> Redis (TTL: 24h) → Skip re-embedding cached chunks</p>
+                        <p data-id="148" class="text-xs text-muted-c"><span data-id="149" class="font-semibold text-secondary-c">Stored in:</span> Pinecone / Chroma (vector index)</p>
+                    </div>
+                    <div data-id="150" class="flex flex-col items-center my-1"><div data-id="151" class="flow-line"></div><i data-id="152" data-lucide="chevron-down" class="w-5 h-5 text-vp-orange arrow-pulse" style="animation-delay:0.6s"></i></div>
+
+                    <!-- STAGE 5 -->
+                    <div data-id="153" class="w-full max-w-2xl card-surface rounded-2xl p-5 border-l-4 border-orange-500">
+                        <div data-id="154" class="flex items-center gap-2 mb-2">
+                            <span data-id="155" class="text-xs font-bold uppercase tracking-wider text-orange-500">Stage 5</span>
+                            <span data-id="156" class="px-2 py-0.5 rounded-full text-xs font-semibold bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300">RAG Retrieval</span>
+                        </div>
+                        <h4 data-id="157" class="text-base font-bold text-primary-c flex items-center gap-2">🔍 RAG Retrieval & Reranking</h4>
+                        <div data-id="158" class="mt-2 flex flex-wrap gap-2 text-xs">
+                            <span data-id="159" class="px-2 py-1 rounded-lg bg-tertiary-c text-secondary-c">Query Embedding</span>
+                            <span data-id="160" class="text-muted-c">→</span>
+                            <span data-id="161" class="px-2 py-1 rounded-lg bg-tertiary-c text-secondary-c">ANN Search (Pinecone)</span>
+                            <span data-id="162" class="text-muted-c">→</span>
+                            <span data-id="163" class="px-2 py-1 rounded-lg bg-tertiary-c text-secondary-c">Top-K Candidates</span>
+                        </div>
+                        <div data-id="164" class="mt-1 flex flex-wrap gap-2 text-xs">
+                            <span data-id="165" class="text-muted-c">→</span>
+                            <span data-id="166" class="px-2 py-1 rounded-lg bg-tertiary-c text-secondary-c">Cross-Encoder Reranking</span>
+                            <span data-id="167" class="text-muted-c">→</span>
+                            <span data-id="168" class="px-2 py-1 rounded-lg font-semibold bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300">Top-3 Context Chunks</span>
+                        </div>
+                        <p data-id="169" class="text-xs text-muted-c mt-2"><span data-id="170" class="font-semibold text-secondary-c">Tools:</span> Pinecone, sentence-transformers reranker</p>
+                    </div>
+                    <div data-id="171" class="flex flex-col items-center my-1"><div data-id="172" class="flow-line"></div><i data-id="173" data-lucide="chevron-down" class="w-5 h-5 text-vp-green arrow-pulse" style="animation-delay:0.8s"></i></div>
+
+                    <!-- STAGE 6 -->
+                    <div data-id="174" class="w-full max-w-2xl card-surface rounded-2xl p-5 border-l-4 border-green-500">
+                        <div data-id="175" class="flex items-center gap-2 mb-2">
+                            <span data-id="176" class="text-xs font-bold uppercase tracking-wider text-green-500">Stage 6</span>
+                            <span data-id="177" class="px-2 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300">LLM Generation</span>
+                        </div>
+                        <h4 data-id="178" class="text-base font-bold text-primary-c flex items-center gap-2">🤖 GPT-4o Generation</h4>
+                        <div data-id="179" class="mt-2 flex flex-wrap gap-2 text-xs">
+                            <span data-id="180" class="px-2 py-1 rounded-lg bg-tertiary-c text-secondary-c">GPT-4o (Azure OpenAI)</span>
+                            <span data-id="181" class="text-muted-c">→</span>
+                            <span data-id="182" class="px-2 py-1 rounded-lg bg-tertiary-c text-secondary-c">Prompt Versioning</span>
+                            <span data-id="183" class="text-muted-c">→</span>
+                            <span data-id="184" class="px-2 py-1 rounded-lg bg-tertiary-c text-secondary-c">Hallucination Guard</span>
+                        </div>
+                        <div data-id="185" class="mt-1 flex flex-wrap gap-2 text-xs">
+                            <span data-id="186" class="text-muted-c">→</span>
+                            <span data-id="187" class="px-2 py-1 rounded-lg bg-tertiary-c text-secondary-c">Structured Output (JSON)</span>
+                            <span data-id="188" class="text-muted-c">→</span>
+                            <span data-id="189" class="px-2 py-1 rounded-lg bg-tertiary-c text-secondary-c">Retry with Backoff</span>
+                        </div>
+                        <p data-id="190" class="text-xs text-muted-c mt-2"><span data-id="191" class="font-semibold text-secondary-c">Tracked in:</span> MLflow (ModelRuns table)</p>
+                    </div>
+                    <div data-id="192" class="flex flex-col items-center my-1"><div data-id="193" class="flow-line"></div><i data-id="194" data-lucide="chevron-down" class="w-5 h-5 text-vp-green arrow-pulse" style="animation-delay:1.0s"></i></div>
+
+                    <!-- STAGE 7 — Agentic Layer -->
+                    <div data-id="195" class="w-full max-w-2xl card-surface rounded-2xl p-5 border-l-4 border-green-500">
+                        <div data-id="196" class="flex items-center gap-2 mb-3">
+                            <span data-id="197" class="text-xs font-bold uppercase tracking-wider text-green-500">Stage 7</span>
+                            <span data-id="198" class="px-2 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300">Agentic Layer</span>
+                        </div>
+                        <div data-id="199" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div data-id="200" class="agent-card rounded-xl p-4 text-center">
+                                <div data-id="201" class="text-2xl mb-1">📧</div>
+                                <h5 data-id="202" class="text-sm font-bold text-primary-c">Email Agent</h5>
+                                <span data-id="203" class="inline-block mt-1 px-2 py-0.5 rounded text-xs font-semibold bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300">AutoGen</span>
+                                <p data-id="204" class="text-xs text-muted-c mt-2">Sends recap emails to attendees</p>
+                            </div>
+                            <div data-id="205" class="agent-card rounded-xl p-4 text-center">
+                                <div data-id="206" class="text-2xl mb-1">📋</div>
+                                <h5 data-id="207" class="text-sm font-bold text-primary-c">Summary Agent</h5>
+                                <span data-id="208" class="inline-block mt-1 px-2 py-0.5 rounded text-xs font-semibold bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300">LangChain</span>
+                                <p data-id="209" class="text-xs text-muted-c mt-2">Bullet & detailed summary generation</p>
+                            </div>
+                            <div data-id="210" class="agent-card rounded-xl p-4 text-center">
+                                <div data-id="211" class="text-2xl mb-1">✅</div>
+                                <h5 data-id="212" class="text-sm font-bold text-primary-c">Action Item Agent</h5>
+                                <span data-id="213" class="inline-block mt-1 px-2 py-0.5 rounded text-xs font-semibold bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300">Semantic Kernel</span>
+                                <p data-id="214" class="text-xs text-muted-c mt-2">Extracts & assigns tasks</p>
+                            </div>
+                        </div>
+                        <p data-id="215" class="text-xs text-muted-c mt-3"><span data-id="216" class="font-semibold text-secondary-c">All logged in:</span> AgentLogs table</p>
+                    </div>
+                    <div data-id="217" class="flex flex-col items-center my-1"><div data-id="218" class="flow-line"></div><i data-id="219" data-lucide="chevron-down" class="w-5 h-5 text-vp-amber arrow-pulse" style="animation-delay:1.2s"></i></div>
+
+                    <!-- STAGE 8 -->
+                    <div data-id="220" class="w-full max-w-2xl card-surface rounded-2xl p-5 border-l-4 border-yellow-500 mb-6">
+                        <div data-id="221" class="flex items-center gap-2 mb-2">
+                            <span data-id="222" class="text-xs font-bold uppercase tracking-wider text-yellow-600">Stage 8</span>
+                            <span data-id="223" class="px-2 py-0.5 rounded-full text-xs font-semibold bg-yellow-100 text-yellow-700 dark:bg-yellow-900/40 dark:text-yellow-300">MLOps & Observability</span>
+                        </div>
+                        <h4 data-id="224" class="text-base font-bold text-primary-c flex items-center gap-2">📊 MLOps & Monitoring</h4>
+                        <div data-id="225" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
+                            <div data-id="226" class="flex items-start gap-2 text-xs text-secondary-c">
+                                <span data-id="227" class="text-base">📊</span>
+                                <div data-id="228"><span data-id="229" class="font-semibold text-primary-c">MLflow</span><br data-id="230"/>Model versioning + experiment tracking</div>
+                            </div>
+                            <div data-id="231" class="flex items-start gap-2 text-xs text-secondary-c">
+                                <span data-id="232" class="text-base">📝</span>
+                                <div data-id="233"><span data-id="234" class="font-semibold text-primary-c">Prompt Versioning</span><br data-id="235"/>Git commit hash + DB record</div>
+                            </div>
+                            <div data-id="236" class="flex items-start gap-2 text-xs text-secondary-c">
+                                <span data-id="237" class="text-base">📈</span>
+                                <div data-id="238"><span data-id="239" class="font-semibold text-primary-c">Prometheus + Grafana</span><br data-id="240"/>Token usage, latency, error rate</div>
+                            </div>
+                            <div data-id="241" class="flex items-start gap-2 text-xs text-secondary-c">
+                                <span data-id="242" class="text-base">🐳</span>
+                                <div data-id="243"><span data-id="244" class="font-semibold text-primary-c">Docker + CI/CD</span><br data-id="245"/>Docker Compose → GitHub Actions</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tech Stack Sidebar -->
+                <aside data-id="246" id="tech-sidebar-s1t2" class="w-full lg:w-72 flex-shrink-0">
+                    <div data-id="247" class="tech-sidebar rounded-2xl p-5 lg:sticky lg:top-20">
+                        <h3 data-id="248" class="text-sm font-bold uppercase tracking-wider text-primary-c mb-4 flex items-center gap-2">
+                            <i data-id="249" data-lucide="cpu" class="w-4 h-4 text-vp-blue"></i> Tech Stack
+                        </h3>
+                        <div data-id="250" class="space-y-4 text-xs">
+                            <div data-id="251">
+                                <h4 data-id="252" class="font-semibold text-vp-blue mb-1.5 flex items-center gap-1.5"><i data-id="253" data-lucide="brain" class="w-3.5 h-3.5"></i> LLM</h4>
+                                <ul data-id="254" class="space-y-1 text-secondary-c ml-5">
+                                    <li data-id="255">Azure OpenAI GPT-4o</li>
+                                    <li data-id="256">Whisper large-v3</li>
+                                </ul>
+                            </div>
+                            <div data-id="257">
+                                <h4 data-id="258" class="font-semibold text-vp-purple mb-1.5 flex items-center gap-1.5"><i data-id="259" data-lucide="blocks" class="w-3.5 h-3.5"></i> Frameworks</h4>
+                                <ul data-id="260" class="space-y-1 text-secondary-c ml-5">
+                                    <li data-id="261">FastAPI</li>
+                                    <li data-id="262">LangChain</li>
+                                    <li data-id="263">Semantic Kernel</li>
+                                    <li data-id="264">AutoGen</li>
+                                </ul>
+                            </div>
+                            <div data-id="265">
+                                <h4 data-id="266" class="font-semibold text-vp-orange mb-1.5 flex items-center gap-1.5"><i data-id="267" data-lucide="box" class="w-3.5 h-3.5"></i> Vector</h4>
+                                <ul data-id="268" class="space-y-1 text-secondary-c ml-5">
+                                    <li data-id="269">Pinecone</li>
+                                    <li data-id="270">Redis Cache</li>
+                                    <li data-id="271">sentence-transformers</li>
+                                </ul>
+                            </div>
+                            <div data-id="272">
+                                <h4 data-id="273" class="font-semibold text-vp-amber mb-1.5 flex items-center gap-1.5"><i data-id="274" data-lucide="flask-conical" class="w-3.5 h-3.5"></i> MLOps</h4>
+                                <ul data-id="275" class="space-y-1 text-secondary-c ml-5">
+                                    <li data-id="276">MLflow</li>
+                                    <li data-id="277">Prompt Git Versioning</li>
+                                    <li data-id="278">Prometheus + Grafana</li>
+                                </ul>
+                            </div>
+                            <div data-id="279">
+                                <h4 data-id="280" class="font-semibold text-vp-green mb-1.5 flex items-center gap-1.5"><i data-id="281" data-lucide="database" class="w-3.5 h-3.5"></i> Database</h4>
+                                <ul data-id="282" class="space-y-1 text-secondary-c ml-5">
+                                    <li data-id="283">PostgreSQL</li>
+                                    <li data-id="284">Redis</li>
+                                    <li data-id="285">Azure Blob Storage</li>
+                                </ul>
+                            </div>
+                            <div data-id="286">
+                                <h4 data-id="287" class="font-semibold text-vp-red mb-1.5 flex items-center gap-1.5"><i data-id="288" data-lucide="container" class="w-3.5 h-3.5"></i> DevOps</h4>
+                                <ul data-id="289" class="space-y-1 text-secondary-c ml-5">
+                                    <li data-id="290">Docker Compose</li>
+                                    <li data-id="291">GitHub Actions</li>
+                                    <li data-id="292">Azure Container Apps</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </aside>
+            </div>
+        </section>
+    </main>
+
+    <!-- FOOTER -->
+    <footer data-id="293" id="footer-f5g6" class="py-6 mt-auto text-center border-t border-c bg-card-c">
+        <p data-id="294" class="text-sm font-semibold text-primary-c">VoicePilot</p>
+        <p data-id="295" class="text-xs text-muted-c mt-1">AI Agentic Portfolio Demo — Evas Edge AI LLC</p>
+        <p data-id="296" class="text-xs text-muted-c mt-2">Made by Copilot</p>
+    </footer>
+
+    <script>
+        // ============ DATA ============
+        const tables = [
+            {
+                name: 'Meetings', category: 'Core', color: 'blue', icon: 'calendar',
+                columns: [
+                    { name: 'MeetingId', type: 'UUID', pk: true },
+                    { name: 'Title', type: 'NVARCHAR(200)' },
+                    { name: 'ScheduledAt', type: 'TIMESTAMPTZ' },
+                    { name: 'DurationSeconds', type: 'INT' },
+                    { name: 'Status', type: 'NVARCHAR(20)', note: 'Pending/Processing/Completed/Failed' },
+                    { name: 'AudioFilePath', type: 'NVARCHAR(500)' },
+                    { name: 'CreatedByUserId', type: 'UUID', fk: 'Users' },
+                    { name: 'CreatedAt', type: 'TIMESTAMPTZ' }
+                ]
+            },
+            {
+                name: 'Users', category: 'Core', color: 'blue', icon: 'users',
+                columns: [
+                    { name: 'UserId', type: 'UUID', pk: true },
+                    { name: 'Email', type: 'NVARCHAR(100)' },
+                    { name: 'DisplayName', type: 'NVARCHAR(100)' },
+                    { name: 'Role', type: 'NVARCHAR(20)', note: 'Admin/Member' },
+                    { name: 'IsActive', type: 'BIT' },
+                    { name: 'CreatedAt', type: 'TIMESTAMPTZ' }
+                ]
+            },
+            {
+                name: 'Transcripts', category: 'AI Pipeline', color: 'purple', icon: 'file-text',
+                columns: [
+                    { name: 'TranscriptId', type: 'UUID', pk: true },
+                    { name: 'MeetingId', type: 'UUID', fk: 'Meetings' },
+                    { name: 'RawText', type: 'TEXT' },
+                    { name: 'Language', type: 'NVARCHAR(10)' },
+                    { name: 'WhisperModel', type: 'NVARCHAR(50)' },
+                    { name: 'ConfidenceScore', type: 'DECIMAL' },
+                    { name: 'ProcessedAt', type: 'TIMESTAMPTZ' }
+                ]
+            },
+            {
+                name: 'Speakers', category: 'AI Pipeline', color: 'purple', icon: 'mic',
+                columns: [
+                    { name: 'SpeakerId', type: 'UUID', pk: true },
+                    { name: 'TranscriptId', type: 'UUID', fk: 'Transcripts' },
+                    { name: 'SpeakerLabel', type: 'NVARCHAR(20)' },
+                    { name: 'DisplayName', type: 'NVARCHAR(100)' },
+                    { name: 'WordCount', type: 'INT' },
+                    { name: 'TalkTimeSecs', type: 'INT' }
+                ]
+            },
+            {
+                name: 'Chunks', category: 'AI Pipeline', color: 'purple', icon: 'scissors',
+                columns: [
+                    { name: 'ChunkId', type: 'UUID', pk: true },
+                    { name: 'TranscriptId', type: 'UUID', fk: 'Transcripts' },
+                    { name: 'ChunkIndex', type: 'INT' },
+                    { name: 'Text', type: 'TEXT' },
+                    { name: 'TokenCount', type: 'INT' },
+                    { name: 'StartOffsetSecs', type: 'DECIMAL' },
+                    { name: 'EndOffsetSecs', type: 'DECIMAL' },
+                    { name: 'CreatedAt', type: 'TIMESTAMPTZ' }
+                ]
+            },
+            {
+                name: 'Embeddings', category: 'Vector', color: 'orange', icon: 'binary',
+                columns: [
+                    { name: 'EmbeddingId', type: 'UUID', pk: true },
+                    { name: 'ChunkId', type: 'UUID', fk: 'Chunks' },
+                    { name: 'VectorStoreId', type: 'NVARCHAR(100)' },
+                    { name: 'ModelName', type: 'NVARCHAR(100)' },
+                    { name: 'Dimensions', type: 'INT' },
+                    { name: 'IndexedAt', type: 'TIMESTAMPTZ' },
+                    { name: 'VectorStore', type: 'NVARCHAR(20)', note: 'Pinecone/Chroma/Weaviate' }
+                ]
+            },
+            {
+                name: 'Summaries', category: 'Output', color: 'green', icon: 'file-check',
+                columns: [
+                    { name: 'SummaryId', type: 'UUID', pk: true },
+                    { name: 'MeetingId', type: 'UUID', fk: 'Meetings' },
+                    { name: 'SummaryType', type: 'NVARCHAR(20)', note: 'Brief/Detailed/Bullets' },
+                    { name: 'Content', type: 'TEXT' },
+                    { name: 'GeneratedBy', type: 'NVARCHAR(50)', note: 'GPT-4/GPT-4o' },
+                    { name: 'PromptVersion', type: 'NVARCHAR(20)' },
+                    { name: 'GeneratedAt', type: 'TIMESTAMPTZ' }
+                ]
+            },
+            {
+                name: 'ActionItems', category: 'Output', color: 'green', icon: 'check-square',
+                columns: [
+                    { name: 'ActionItemId', type: 'UUID', pk: true },
+                    { name: 'MeetingId', type: 'UUID', fk: 'Meetings' },
+                    { name: 'AssignedToUserId', type: 'UUID', fk: 'Users' },
+                    { name: 'Title', type: 'NVARCHAR(200)' },
+                    { name: 'Description', type: 'TEXT' },
+                    { name: 'Priority', type: 'NVARCHAR(20)', note: 'Low/Medium/High' },
+                    { name: 'DueDate', type: 'DATE' },
+                    { name: 'Status', type: 'NVARCHAR(20)', note: 'Open/InProgress/Done' },
+                    { name: 'ExtractedAt', type: 'TIMESTAMPTZ' }
+                ]
+            },
+            {
+                name: 'AgentLogs', category: 'Ops', color: 'red', icon: 'activity',
+                columns: [
+                    { name: 'LogId', type: 'UUID', pk: true },
+                    { name: 'MeetingId', type: 'UUID', fk: 'Meetings' },
+                    { name: 'AgentName', type: 'NVARCHAR(50)', note: 'EmailAgent/SummaryAgent/ActionAgent' },
+                    { name: 'Status', type: 'NVARCHAR(20)', note: 'Running/Success/Failed' },
+                    { name: 'InputTokens', type: 'INT' },
+                    { name: 'OutputTokens', type: 'INT' },
+                    { name: 'DurationMs', type: 'INT' },
+                    { name: 'ErrorMessage', type: 'TEXT' },
+                    { name: 'ExecutedAt', type: 'TIMESTAMPTZ' }
+                ]
+            },
+            {
+                name: 'PromptVersions', category: 'MLOps', color: 'yellow', icon: 'git-commit-horizontal',
+                columns: [
+                    { name: 'PromptVersionId', type: 'UUID', pk: true },
+                    { name: 'PromptKey', type: 'NVARCHAR(100)' },
+                    { name: 'Version', type: 'NVARCHAR(20)' },
+                    { name: 'Content', type: 'TEXT' },
+                    { name: 'CommitHash', type: 'NVARCHAR(40)' },
+                    { name: 'IsActive', type: 'BIT' },
+                    { name: 'CreatedAt', type: 'TIMESTAMPTZ' }
+                ]
+            },
+            {
+                name: 'ModelRuns', category: 'MLOps', color: 'yellow', icon: 'flask-conical',
+                columns: [
+                    { name: 'RunId', type: 'UUID', pk: true },
+                    { name: 'MeetingId', type: 'UUID', fk: 'Meetings' },
+                    { name: 'MLflowRunId', type: 'NVARCHAR(100)' },
+                    { name: 'ModelName', type: 'NVARCHAR(100)' },
+                    { name: 'Stage', type: 'NVARCHAR(20)', note: 'Staging/Production' },
+                    { name: 'Metrics', type: 'JSONB' },
+                    { name: 'Parameters', type: 'JSONB' },
+                    { name: 'StartedAt', type: 'TIMESTAMPTZ' }
+                ]
+            },
+            {
+                name: 'AuditLogs', category: 'Ops', color: 'red', icon: 'shield-check',
+                columns: [
+                    { name: 'AuditId', type: 'UUID', pk: true },
+                    { name: 'UserId', type: 'UUID', fk: 'Users' },
+                    { name: 'Action', type: 'NVARCHAR(100)' },
+                    { name: 'EntityType', type: 'NVARCHAR(50)' },
+                    { name: 'EntityId', type: 'UUID' },
+                    { name: 'IpAddress', type: 'NVARCHAR(45)' },
+                    { name: 'Timestamp', type: 'TIMESTAMPTZ' }
+                ]
+            }
+        ];
+
+        const relationships = [
+            { from: 'Meetings', fk: 'CreatedByUserId', to: 'Users', pk: 'UserId', color: 'blue' },
+            { from: 'Transcripts', fk: 'MeetingId', to: 'Meetings', pk: 'MeetingId', color: 'purple' },
+            { from: 'Speakers', fk: 'TranscriptId', to: 'Transcripts', pk: 'TranscriptId', color: 'purple' },
+            { from: 'Chunks', fk: 'TranscriptId', to: 'Transcripts', pk: 'TranscriptId', color: 'purple' },
+            { from: 'Embeddings', fk: 'ChunkId', to: 'Chunks', pk: 'ChunkId', color: 'orange' },
+            { from: 'Summaries', fk: 'MeetingId', to: 'Meetings', pk: 'MeetingId', color: 'green' },
+            { from: 'ActionItems', fk: 'MeetingId', to: 'Meetings', pk: 'MeetingId', color: 'green' },
+            { from: 'ActionItems', fk: 'AssignedToUserId', to: 'Users', pk: 'UserId', color: 'green' },
+            { from: 'AgentLogs', fk: 'MeetingId', to: 'Meetings', pk: 'MeetingId', color: 'red' },
+            { from: 'ModelRuns', fk: 'MeetingId', to: 'Meetings', pk: 'MeetingId', color: 'yellow' },
+            { from: 'AuditLogs', fk: 'UserId', to: 'Users', pk: 'UserId', color: 'red' }
+        ];
+
+        const colorMap = {
+            blue:   { badge: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300', header: 'bg-blue-500', border: 'border-blue-400', headerText: 'text-blue-600 dark:text-blue-400', dot: 'bg-blue-500' },
+            purple: { badge: 'bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300', header: 'bg-purple-500', border: 'border-purple-400', headerText: 'text-purple-600 dark:text-purple-400', dot: 'bg-purple-500' },
+            orange: { badge: 'bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300', header: 'bg-orange-500', border: 'border-orange-400', headerText: 'text-orange-600 dark:text-orange-400', dot: 'bg-orange-500' },
+            green:  { badge: 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300', header: 'bg-green-500', border: 'border-green-400', headerText: 'text-green-600 dark:text-green-400', dot: 'bg-green-500' },
+            red:    { badge: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300', header: 'bg-red-500', border: 'border-red-400', headerText: 'text-red-600 dark:text-red-400', dot: 'bg-red-500' },
+            yellow: { badge: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/40 dark:text-yellow-300', header: 'bg-yellow-500', border: 'border-yellow-400', headerText: 'text-yellow-600 dark:text-yellow-400', dot: 'bg-yellow-500' }
+        };
+
+        // ============ RENDER ERD CARDS ============
+        const erdGrid = document.getElementById('erd-grid-c3d4');
+
+        tables.forEach((table, idx) => {
+            const cm = colorMap[table.color];
+            const card = document.createElement('div');
+            card.className = `erd-card card-surface rounded-2xl overflow-hidden cursor-pointer`;
+            card.dataset.index = idx;
+
+            let colsHTML = '';
+            table.columns.forEach(col => {
+                let rowClass = '';
+                let keyBadge = '';
+                if (col.pk) {
+                    rowClass = 'pk-row';
+                    keyBadge = '<span class="text-yellow-500 font-bold text-xs mr-1">🔑 PK</span>';
+                } else if (col.fk) {
+                    rowClass = 'fk-row';
+                    keyBadge = '<span class="text-blue-500 font-bold text-xs mr-1">🔗 FK</span>';
+                }
+                const noteSpan = col.note ? `<span class="text-muted-c text-[10px] block mt-0.5">${col.note}</span>` : '';
+                const fkRef = col.fk ? `<span class="text-blue-400 text-[10px]">→ ${col.fk}</span>` : '';
+                colsHTML += `
+                    <tr class="${rowClass} border-b border-c last:border-b-0">
+                        <td class="px-3 py-1.5 text-xs">${keyBadge}<span class="font-medium text-primary-c">${col.name}</span>${noteSpan}</td>
+                        <td class="px-3 py-1.5 text-xs text-right">
+                            <span class="font-mono text-muted-c text-[11px]">${col.type}</span>
+                            ${fkRef}
+                        </td>
+                    </tr>`;
+            });
+
+            card.innerHTML = `
+                <div class="px-4 py-3 flex items-center justify-between border-b-2 ${cm.border}">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="${table.icon}" class="w-4 h-4 ${cm.headerText}"></i>
+                        <h4 class="text-sm font-bold text-primary-c">${table.name}</h4>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${cm.badge}">${table.category}</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-[10px] text-muted-c tabular-nums">${table.columns.length} cols</span>
+                        <i data-lucide="chevron-down" class="w-4 h-4 text-muted-c expand-icon"></i>
+                    </div>
+                </div>
+                <div class="columns-body">
+                    <table class="w-full">${colsHTML}</table>
+                </div>`;
+            erdGrid.appendChild(card);
+        });
+
+        // Click to expand/collapse
+        document.querySelectorAll('.erd-card').forEach(card => {
+            card.addEventListener('click', () => {
+                card.classList.toggle('expanded');
+            });
+        });
+
+        // ============ RENDER RELATIONSHIPS TABLE ============
+        const relBody = document.getElementById('rel-table-body');
+        relationships.forEach(rel => {
+            const cm = colorMap[rel.color];
+            const tr = document.createElement('tr');
+            tr.className = 'border-b border-c';
+            tr.innerHTML = `
+                <td class="px-4 py-2.5 text-sm font-medium"><span class="inline-block w-2 h-2 rounded-full ${cm.dot} mr-2"></span>${rel.from}</td>
+                <td class="px-4 py-2.5 text-sm font-mono text-muted-c">${rel.fk}</td>
+                <td class="px-4 py-2.5 text-center text-muted-c">→</td>
+                <td class="px-4 py-2.5 text-sm font-medium"><span class="inline-block w-2 h-2 rounded-full ${cm.dot} mr-2"></span>${rel.to}</td>
+                <td class="px-4 py-2.5 text-sm font-mono text-muted-c">${rel.pk}</td>
+                <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${cm.badge}">Many → One</span></td>`;
+            relBody.appendChild(tr);
+        });
+
+        // ============ TABS ============
+        const tabBtns = document.querySelectorAll('.tab-btn-style');
+        const mobileTabBtns = document.querySelectorAll('.mobile-tab-btn');
+        const tabContents = document.querySelectorAll('.tab-content');
+        const mobileMenu = document.getElementById('mobile-menu');
+
+        function switchTab(tabName) {
+            tabContents.forEach(tc => tc.classList.add('hidden'));
+            tabBtns.forEach(tb => tb.classList.remove('active'));
+            document.getElementById('tab-' + tabName).classList.remove('hidden');
+            tabBtns.forEach(tb => {
+                if (tb.dataset.tab === tabName) tb.classList.add('active');
+            });
+            mobileMenu.classList.add('hidden');
+        }
+
+        tabBtns.forEach(btn => {
+            btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+        mobileTabBtns.forEach(btn => {
+            btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+
+        // ============ MOBILE MENU ============
+        document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+            mobileMenu.classList.remove('hidden');
+        });
+        document.getElementById('mobile-menu-close').addEventListener('click', () => {
+            mobileMenu.classList.add('hidden');
+        });
+
+        // ============ DARK MODE TOGGLE ============
+        const themeBtn = document.getElementById('theme-toggle-btn');
+        function setDarkMode(isDark) {
+            document.documentElement.classList.toggle('dark', isDark);
+            document.querySelector('.dark-icon').classList.toggle('hidden', !isDark);
+            document.querySelector('.light-icon').classList.toggle('hidden', isDark);
+            localStorage.setItem('vp-theme', isDark ? 'dark' : 'light');
+        }
+
+        themeBtn.addEventListener('click', () => {
+            const isDark = !document.documentElement.classList.contains('dark');
+            setDarkMode(isDark);
+        });
+
+        // Init theme
+        const savedTheme = localStorage.getItem('vp-theme');
+        if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            setDarkMode(true);
+        }
+
+        // ============ AUTO EXPAND FIRST 2 CARDS ============
+        const allCards = document.querySelectorAll('.erd-card');
+        if (allCards.length >= 2) {
+            allCards[0].classList.add('expanded');
+            allCards[1].classList.add('expanded');
+        }
+
+        // ============ LUCIDE ============
+        lucide.createIcons();
+    </script>
+</body>
+</html>

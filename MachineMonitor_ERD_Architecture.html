@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MachineMonitor — ERD & Architecture Diagram</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/lucide@1.8.0/dist/umd/lucide.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <script>
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            colors: {
+              surface: { 50:'#f8fafc', 100:'#f1f5f9', 200:'#e2e8f0', 300:'#cbd5e1', 400:'#94a3b8', 500:'#64748b', 600:'#475569', 700:'#334155', 800:'#1e293b', 900:'#0f172a', 950:'#020617' },
+              brand: { 50:'#eff6ff', 100:'#dbeafe', 200:'#bfdbfe', 300:'#93c5fd', 400:'#60a5fa', 500:'#3b82f6', 600:'#2563eb', 700:'#1d4ed8', 800:'#1e40af', 900:'#1e3a5f' },
+              cat: {
+                blue: { bg:'#dbeafe', text:'#1e40af', darkBg:'#1e3a5f', darkText:'#93c5fd', border:'#3b82f6' },
+                orange: { bg:'#ffedd5', text:'#9a3412', darkBg:'#431407', darkText:'#fdba74', border:'#f97316' },
+                red: { bg:'#fee2e2', text:'#991b1b', darkBg:'#450a0a', darkText:'#fca5a5', border:'#ef4444' },
+                green: { bg:'#dcfce7', text:'#166534', darkBg:'#052e16', darkText:'#86efac', border:'#22c55e' },
+                purple: { bg:'#f3e8ff', text:'#6b21a8', darkBg:'#3b0764', darkText:'#d8b4fe', border:'#a855f7' },
+              },
+              pk: { bg:'#fef9c3', text:'#854d0e', darkBg:'#422006', darkText:'#fde047' },
+              fk: { bg:'#dbeafe', text:'#1e40af', darkBg:'#172554', darkText:'#93c5fd' },
+            },
+            fontFamily: {
+              sans: ['Inter', 'system-ui', 'sans-serif'],
+              mono: ['JetBrains Mono', 'monospace'],
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      * { box-sizing: border-box; }
+      body { font-family: 'Inter', system-ui, sans-serif; margin: 0; transition: background-color 0.3s, color 0.3s; }
+      .card-expand-enter { animation: expandIn 0.25s ease-out; }
+      @keyframes expandIn { from { opacity: 0; max-height: 0; } to { opacity: 1; max-height: 600px; } }
+      .erd-card { transition: transform 0.2s, box-shadow 0.2s; }
+      .erd-card:hover { transform: translateY(-2px); }
+      .layer-card { transition: transform 0.2s; }
+      .layer-card:hover { transform: scale(1.01); }
+      .arch-arrow { animation: pulseArrow 2s ease-in-out infinite; }
+      @keyframes pulseArrow { 0%,100% { opacity: 0.6; } 50% { opacity: 1; } }
+      .tab-btn-active { border-bottom: 3px solid #3b82f6; }
+      .dark .tab-btn-active { border-bottom: 3px solid #60a5fa; }
+      ::-webkit-scrollbar { width: 8px; height: 8px; }
+      ::-webkit-scrollbar-track { background: transparent; }
+      ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 4px; }
+      .dark ::-webkit-scrollbar-thumb { background: #475569; }
+      .col-row { display: grid; grid-template-columns: 24px 1fr auto; gap: 6px; align-items: center; padding: 4px 8px; border-radius: 6px; font-size: 0.8rem; }
+      .mobile-menu-overlay { backdrop-filter: blur(4px); }
+    </style>
+</head>
+<body data-id="0" class="bg-surface-50 text-surface-900 dark:bg-surface-950 dark:text-surface-100 min-h-screen flex flex-col">
+    <app-icon data-id="1" hidden data-icon="gauge" data-palette="Blue"></app-icon>
+
+    <!-- NAVBAR -->
+    <nav data-id="2" id="navbar-main" class="bg-surface-900 dark:bg-surface-950 text-white border-b border-surface-700 sticky top-0 z-50">
+      <div data-id="3" class="max-w-7xl mx-auto px-4 md:px-6 flex items-center justify-between h-14">
+        <div data-id="4" class="flex items-center gap-2.5">
+          <i data-id="5" data-lucide="settings" class="w-6 h-6 text-brand-400"></i>
+          <span data-id="6" class="font-bold text-lg tracking-tight">MachineMonitor</span>
+          <span data-id="7" class="hidden sm:inline text-xs font-mono bg-brand-600/30 text-brand-300 px-2 py-0.5 rounded-full ml-1">.NET 8</span>
+        </div>
+        <!-- Desktop Tabs -->
+        <div data-id="8" class="hidden md:flex items-center gap-1">
+          <button data-id="9" id="tab-erd-btn" class="tab-nav-btn tab-btn-active flex items-center gap-1.5 px-4 py-3.5 text-sm font-medium text-white hover:bg-surface-800 transition-colors rounded-t-lg" data-tab="erd">
+            <i data-id="10" data-lucide="database" class="w-4 h-4"></i> Database ERD
+          </button>
+          <button data-id="11" id="tab-arch-btn" class="tab-nav-btn flex items-center gap-1.5 px-4 py-3.5 text-sm font-medium text-surface-400 hover:text-white hover:bg-surface-800 transition-colors rounded-t-lg" data-tab="arch">
+            <i data-id="12" data-lucide="layers" class="w-4 h-4"></i> System Architecture
+          </button>
+        </div>
+        <div data-id="13" class="flex items-center gap-2">
+          <button data-id="14" id="theme-toggle-btn" class="p-2 rounded-lg hover:bg-surface-700 transition-colors" title="Toggle theme">
+            <i data-id="15" data-lucide="sun" class="w-5 h-5 hidden dark:block"></i>
+            <i data-id="16" data-lucide="moon" class="w-5 h-5 block dark:hidden"></i>
+          </button>
+          <button data-id="17" id="mobile-menu-btn" class="md:hidden p-2 rounded-lg hover:bg-surface-700">
+            <i data-id="18" data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Mobile Menu -->
+    <div data-id="19" id="mobile-menu" class="hidden fixed inset-0 z-[60] mobile-menu-overlay bg-surface-950/60">
+      <div data-id="20" class="bg-surface-900 dark:bg-surface-950 w-64 h-full p-5 flex flex-col gap-4 shadow-2xl">
+        <div data-id="21" class="flex items-center justify-between mb-2">
+          <span data-id="22" class="font-bold text-white text-lg">Menu</span>
+          <button data-id="23" id="mobile-menu-close" class="p-2 rounded-lg hover:bg-surface-700 text-white">
+            <i data-id="24" data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <button data-id="25" class="mobile-tab-btn flex items-center gap-2 px-4 py-3 rounded-lg text-white bg-brand-600 font-medium text-sm" data-tab="erd">
+          <i data-id="26" data-lucide="database" class="w-4 h-4"></i> Database ERD
+        </button>
+        <button data-id="27" class="mobile-tab-btn flex items-center gap-2 px-4 py-3 rounded-lg text-surface-300 hover:bg-surface-800 font-medium text-sm" data-tab="arch">
+          <i data-id="28" data-lucide="layers" class="w-4 h-4"></i> System Architecture
+        </button>
+      </div>
+    </div>
+
+    <!-- STATS BAR -->
+    <div data-id="29" id="stats-bar-9a3f" class="bg-white dark:bg-surface-900 border-b border-surface-200 dark:border-surface-800">
+      <div data-id="30" class="max-w-7xl mx-auto px-4 md:px-6 py-3 flex flex-wrap items-center gap-3 md:gap-6 text-xs md:text-sm">
+        <div data-id="31" class="flex items-center gap-1.5 font-medium text-brand-600 dark:text-brand-400">
+          <i data-id="32" data-lucide="table-2" class="w-4 h-4"></i> 12 Tables
+        </div>
+        <div data-id="33" class="w-px h-4 bg-surface-300 dark:bg-surface-700 hidden sm:block"></div>
+        <div data-id="34" class="flex items-center gap-1.5 text-surface-600 dark:text-surface-400">
+          <i data-id="35" data-lucide="link" class="w-4 h-4"></i> 14 Relationships
+        </div>
+        <div data-id="36" class="w-px h-4 bg-surface-300 dark:bg-surface-700 hidden sm:block"></div>
+        <div data-id="37" class="flex items-center gap-1.5 text-surface-600 dark:text-surface-400">
+          <i data-id="38" data-lucide="folder" class="w-4 h-4"></i> 5 Categories
+        </div>
+        <div data-id="39" class="w-px h-4 bg-surface-300 dark:bg-surface-700 hidden sm:block"></div>
+        <div data-id="40" class="flex items-center gap-1.5 text-surface-600 dark:text-surface-400">
+          <i data-id="41" data-lucide="server" class="w-4 h-4"></i> SQL Server 2019
+        </div>
+        <div data-id="42" class="ml-auto hidden lg:flex items-center gap-1.5 text-surface-500 dark:text-surface-500 font-mono text-xs">
+          <i data-id="43" data-lucide="git-branch" class="w-3.5 h-3.5"></i> v2.4.0 &middot; Entity Framework Core
+        </div>
+      </div>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <main data-id="44" class="flex-1 max-w-7xl mx-auto w-full px-4 md:px-6 py-6 md:py-8">
+
+      <!-- TAB 1: DATABASE ERD -->
+      <section data-id="45" id="tab-erd" class="tab-content">
+        <!-- Legend -->
+        <div data-id="46" id="legend-bar-7b2e" class="flex flex-wrap items-center gap-2 md:gap-3 mb-6">
+          <span data-id="47" class="text-xs font-semibold uppercase tracking-wider text-surface-500 dark:text-surface-400 mr-1">Legend:</span>
+          <span data-id="48" class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-cat-blue-bg text-cat-blue-text dark:bg-cat-blue-darkBg dark:text-cat-blue-darkText border border-cat-blue-border/30">
+            <span data-id="49" class="w-2 h-2 rounded-full bg-cat-blue-border"></span> Core Entity
+          </span>
+          <span data-id="50" class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-cat-orange-bg text-cat-orange-text dark:bg-cat-orange-darkBg dark:text-cat-orange-darkText border border-cat-orange-border/30">
+            <span data-id="51" class="w-2 h-2 rounded-full bg-cat-orange-border"></span> Transaction
+          </span>
+          <span data-id="52" class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-cat-red-bg text-cat-red-text dark:bg-cat-red-darkBg dark:text-cat-red-darkText border border-cat-red-border/30">
+            <span data-id="53" class="w-2 h-2 rounded-full bg-cat-red-border"></span> Event
+          </span>
+          <span data-id="54" class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-cat-green-bg text-cat-green-text dark:bg-cat-green-darkBg dark:text-cat-green-darkText border border-cat-green-border/30">
+            <span data-id="55" class="w-2 h-2 rounded-full bg-cat-green-border"></span> Reference
+          </span>
+          <span data-id="56" class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-cat-purple-bg text-cat-purple-text dark:bg-cat-purple-darkBg dark:text-cat-purple-darkText border border-cat-purple-border/30">
+            <span data-id="57" class="w-2 h-2 rounded-full bg-cat-purple-border"></span> Time-Series
+          </span>
+        </div>
+
+        <!-- ERD Grid -->
+        <div data-id="58" id="erd-grid-8c1a" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-5 mb-10">
+          <!-- Cards are generated by JS -->
+        </div>
+
+        <!-- Relationships Table -->
+        <div data-id="59" id="rel-section-4d7f" class="mt-8">
+          <h2 data-id="60" class="text-lg font-bold text-surface-800 dark:text-surface-100 mb-4 flex items-center gap-2">
+            <i data-id="61" data-lucide="git-pull-request" class="w-5 h-5 text-brand-500"></i>
+            Foreign Key Relationships
+          </h2>
+          <div data-id="62" class="overflow-x-auto rounded-xl border border-surface-200 dark:border-surface-700">
+            <table data-id="63" id="rel-table-2e9b" class="w-full text-sm">
+              <thead data-id="64">
+                <tr data-id="65" class="bg-surface-100 dark:bg-surface-800 text-surface-600 dark:text-surface-300 text-xs uppercase tracking-wider">
+                  <th data-id="66" class="text-left px-4 py-3 font-semibold">Child Table</th>
+                  <th data-id="67" class="text-left px-4 py-3 font-semibold">Foreign Key</th>
+                  <th data-id="68" class="text-center px-3 py-3 font-semibold"></th>
+                  <th data-id="69" class="text-left px-4 py-3 font-semibold">Parent Table</th>
+                  <th data-id="70" class="text-left px-4 py-3 font-semibold">Primary Key</th>
+                </tr>
+              </thead>
+              <tbody data-id="71" id="rel-tbody-5x3r">
+                <!-- Generated by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: SYSTEM ARCHITECTURE -->
+      <section data-id="72" id="tab-arch" class="tab-content hidden">
+        <div data-id="73" class="max-w-5xl mx-auto space-y-0">
+          <!-- Presentation Layer -->
+          <div data-id="74" class="layer-card bg-blue-50 dark:bg-blue-950/40 border-2 border-blue-300 dark:border-blue-700 rounded-xl p-5 md:p-6 shadow-sm">
+            <div data-id="75" class="flex items-center gap-2 mb-3">
+              <i data-id="76" data-lucide="monitor" class="w-5 h-5 text-blue-600 dark:text-blue-400"></i>
+              <h3 data-id="77" class="font-bold text-blue-800 dark:text-blue-300 text-base md:text-lg uppercase tracking-wide">Presentation Layer</h3>
+            </div>
+            <p data-id="78" class="text-sm text-blue-700 dark:text-blue-300 font-medium mb-2">ASP.NET Core MVC Views &amp; Razor Pages</p>
+            <div data-id="79" class="flex flex-wrap gap-2 mb-3">
+              <span data-id="80" class="px-2.5 py-1 bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 rounded-md text-xs font-medium">Dashboard</span>
+              <span data-id="81" class="px-2.5 py-1 bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 rounded-md text-xs font-medium">Machines</span>
+              <span data-id="82" class="px-2.5 py-1 bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 rounded-md text-xs font-medium">Operators</span>
+              <span data-id="83" class="px-2.5 py-1 bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 rounded-md text-xs font-medium">Jobs</span>
+              <span data-id="84" class="px-2.5 py-1 bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 rounded-md text-xs font-medium">Alerts</span>
+              <span data-id="85" class="px-2.5 py-1 bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 rounded-md text-xs font-medium">Reports</span>
+              <span data-id="86" class="px-2.5 py-1 bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 rounded-md text-xs font-medium">Settings</span>
+            </div>
+            <div data-id="87" class="flex flex-wrap gap-2 text-xs text-blue-600 dark:text-blue-400">
+              <span data-id="88" class="flex items-center gap-1"><i data-id="89" data-lucide="palette" class="w-3 h-3"></i> Bootstrap 5</span>
+              <span data-id="90" class="flex items-center gap-1"><i data-id="91" data-lucide="radio" class="w-3 h-3"></i> SignalR (Real-time)</span>
+              <span data-id="92" class="flex items-center gap-1"><i data-id="93" data-lucide="bar-chart-3" class="w-3 h-3"></i> Chart.js</span>
+            </div>
+          </div>
+          <!-- Arrow -->
+          <div data-id="94" class="flex flex-col items-center py-1">
+            <div data-id="95" class="w-0.5 h-4 bg-surface-400 dark:bg-surface-600 arch-arrow"></div>
+            <span data-id="96" class="text-[10px] font-mono text-surface-500 dark:text-surface-400 px-2 py-0.5 bg-surface-100 dark:bg-surface-800 rounded border border-surface-200 dark:border-surface-700">HTTP / REST</span>
+            <div data-id="97" class="w-0.5 h-4 bg-surface-400 dark:bg-surface-600 arch-arrow"></div>
+            <i data-id="98" data-lucide="chevron-down" class="w-4 h-4 text-surface-400 dark:text-surface-600 arch-arrow"></i>
+          </div>
+          <!-- API Layer -->
+          <div data-id="99" class="layer-card bg-orange-50 dark:bg-orange-950/30 border-2 border-orange-300 dark:border-orange-700 rounded-xl p-5 md:p-6 shadow-sm">
+            <div data-id="100" class="flex items-center gap-2 mb-3">
+              <i data-id="101" data-lucide="cloud" class="w-5 h-5 text-orange-600 dark:text-orange-400"></i>
+              <h3 data-id="102" class="font-bold text-orange-800 dark:text-orange-300 text-base md:text-lg uppercase tracking-wide">API Layer</h3>
+            </div>
+            <p data-id="103" class="text-sm text-orange-700 dark:text-orange-300 font-medium mb-2">ASP.NET Core Web API (.NET 8)</p>
+            <div data-id="104" class="flex flex-wrap gap-2 mb-2">
+              <span data-id="105" class="px-2 py-0.5 bg-orange-100 dark:bg-orange-900/40 text-orange-700 dark:text-orange-300 rounded text-xs font-mono">AlertsController</span>
+              <span data-id="106" class="px-2 py-0.5 bg-orange-100 dark:bg-orange-900/40 text-orange-700 dark:text-orange-300 rounded text-xs font-mono">AuthController</span>
+              <span data-id="107" class="px-2 py-0.5 bg-orange-100 dark:bg-orange-900/40 text-orange-700 dark:text-orange-300 rounded text-xs font-mono">CycleEventController</span>
+              <span data-id="108" class="px-2 py-0.5 bg-orange-100 dark:bg-orange-900/40 text-orange-700 dark:text-orange-300 rounded text-xs font-mono">DashboardController</span>
+              <span data-id="109" class="px-2 py-0.5 bg-orange-100 dark:bg-orange-900/40 text-orange-700 dark:text-orange-300 rounded text-xs font-mono">DowntimeController</span>
+              <span data-id="110" class="px-2 py-0.5 bg-orange-100 dark:bg-orange-900/40 text-orange-700 dark:text-orange-300 rounded text-xs font-mono">JobsController</span>
+              <span data-id="111" class="px-2 py-0.5 bg-orange-100 dark:bg-orange-900/40 text-orange-700 dark:text-orange-300 rounded text-xs font-mono">MachineController</span>
+              <span data-id="112" class="px-2 py-0.5 bg-orange-100 dark:bg-orange-900/40 text-orange-700 dark:text-orange-300 rounded text-xs font-mono">MachineJobSessionController</span>
+              <span data-id="113" class="px-2 py-0.5 bg-orange-100 dark:bg-orange-900/40 text-orange-700 dark:text-orange-300 rounded text-xs font-mono">OperatorsController</span>
+              <span data-id="114" class="px-2 py-0.5 bg-orange-100 dark:bg-orange-900/40 text-orange-700 dark:text-orange-300 rounded text-xs font-mono">ReportsController</span>
+              <span data-id="115" class="px-2 py-0.5 bg-orange-100 dark:bg-orange-900/40 text-orange-700 dark:text-orange-300 rounded text-xs font-mono">ScrapController</span>
+              <span data-id="116" class="px-2 py-0.5 bg-orange-100 dark:bg-orange-900/40 text-orange-700 dark:text-orange-300 rounded text-xs font-mono">SettingsController</span>
+              <span data-id="117" class="px-2 py-0.5 bg-orange-100 dark:bg-orange-900/40 text-orange-700 dark:text-orange-300 rounded text-xs font-mono">VibrationController</span>
+            </div>
+          </div>
+          <!-- Arrow -->
+          <div data-id="118" class="flex flex-col items-center py-1">
+            <div data-id="119" class="w-0.5 h-4 bg-surface-400 dark:bg-surface-600 arch-arrow"></div>
+            <span data-id="120" class="text-[10px] font-mono text-surface-500 dark:text-surface-400 px-2 py-0.5 bg-surface-100 dark:bg-surface-800 rounded border border-surface-200 dark:border-surface-700">Business Logic / DI</span>
+            <div data-id="121" class="w-0.5 h-4 bg-surface-400 dark:bg-surface-600 arch-arrow"></div>
+            <i data-id="122" data-lucide="chevron-down" class="w-4 h-4 text-surface-400 dark:text-surface-600 arch-arrow"></i>
+          </div>
+          <!-- Application + Domain (Side by Side) -->
+          <div data-id="123" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div data-id="124" class="layer-card bg-emerald-50 dark:bg-emerald-950/30 border-2 border-emerald-300 dark:border-emerald-700 rounded-xl p-5 md:p-6 shadow-sm">
+              <div data-id="125" class="flex items-center gap-2 mb-3">
+                <i data-id="126" data-lucide="cog" class="w-5 h-5 text-emerald-600 dark:text-emerald-400"></i>
+                <h3 data-id="127" class="font-bold text-emerald-800 dark:text-emerald-300 text-sm md:text-base uppercase tracking-wide">Application Layer</h3>
+              </div>
+              <p data-id="128" class="text-xs text-emerald-700 dark:text-emerald-300 font-medium mb-3">Services &amp; DTOs &amp; Interfaces</p>
+              <div data-id="129" class="space-y-1.5 font-mono text-xs text-emerald-700 dark:text-emerald-300">
+                <div data-id="130" class="flex items-center gap-1.5"><i data-id="131" data-lucide="chevron-right" class="w-3 h-3"></i> IAlertService</div>
+                <div data-id="132" class="flex items-center gap-1.5"><i data-id="133" data-lucide="chevron-right" class="w-3 h-3"></i> IAuthService</div>
+                <div data-id="134" class="flex items-center gap-1.5"><i data-id="135" data-lucide="chevron-right" class="w-3 h-3"></i> IJobService</div>
+                <div data-id="136" class="flex items-center gap-1.5"><i data-id="137" data-lucide="chevron-right" class="w-3 h-3"></i> IMachineService</div>
+                <div data-id="138" class="flex items-center gap-1.5"><i data-id="139" data-lucide="chevron-right" class="w-3 h-3"></i> IOperatorService</div>
+                <div data-id="140" class="flex items-center gap-1.5"><i data-id="141" data-lucide="chevron-right" class="w-3 h-3"></i> IReportService</div>
+                <div data-id="142" class="flex items-center gap-1.5"><i data-id="143" data-lucide="chevron-right" class="w-3 h-3"></i> IDowntimeService</div>
+                <div data-id="144" class="flex items-center gap-1.5"><i data-id="145" data-lucide="chevron-right" class="w-3 h-3"></i> IVibrationService</div>
+              </div>
+            </div>
+            <div data-id="146" class="layer-card bg-emerald-50 dark:bg-emerald-950/30 border-2 border-emerald-300 dark:border-emerald-700 rounded-xl p-5 md:p-6 shadow-sm">
+              <div data-id="147" class="flex items-center gap-2 mb-3">
+                <i data-id="148" data-lucide="box" class="w-5 h-5 text-emerald-600 dark:text-emerald-400"></i>
+                <h3 data-id="149" class="font-bold text-emerald-800 dark:text-emerald-300 text-sm md:text-base uppercase tracking-wide">Domain Layer</h3>
+              </div>
+              <p data-id="150" class="text-xs text-emerald-700 dark:text-emerald-300 font-medium mb-3">Entities &amp; Business Rules</p>
+              <div data-id="151" class="flex flex-wrap gap-1.5 mb-3">
+                <span data-id="152" class="px-2 py-0.5 bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 rounded text-xs font-mono">Machine</span>
+                <span data-id="153" class="px-2 py-0.5 bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 rounded text-xs font-mono">Job</span>
+                <span data-id="154" class="px-2 py-0.5 bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 rounded text-xs font-mono">Operator</span>
+                <span data-id="155" class="px-2 py-0.5 bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 rounded text-xs font-mono">Alert</span>
+                <span data-id="156" class="px-2 py-0.5 bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 rounded text-xs font-mono">CycleEvent</span>
+                <span data-id="157" class="px-2 py-0.5 bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 rounded text-xs font-mono">Downtime</span>
+                <span data-id="158" class="px-2 py-0.5 bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 rounded text-xs font-mono">VibrationReading</span>
+                <span data-id="159" class="px-2 py-0.5 bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 rounded text-xs font-mono">ScrapEvent</span>
+                <span data-id="160" class="px-2 py-0.5 bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 rounded text-xs font-mono">Report</span>
+              </div>
+              <p data-id="161" class="text-xs text-emerald-600 dark:text-emerald-400 italic flex items-center gap-1"><i data-id="162" data-lucide="shield-check" class="w-3 h-3"></i> Domain Logic &amp; Validation Rules</p>
+            </div>
+          </div>
+          <!-- Arrow -->
+          <div data-id="163" class="flex flex-col items-center py-1">
+            <div data-id="164" class="w-0.5 h-4 bg-surface-400 dark:bg-surface-600 arch-arrow"></div>
+            <span data-id="165" class="text-[10px] font-mono text-surface-500 dark:text-surface-400 px-2 py-0.5 bg-surface-100 dark:bg-surface-800 rounded border border-surface-200 dark:border-surface-700">Repository Pattern</span>
+            <div data-id="166" class="w-0.5 h-4 bg-surface-400 dark:bg-surface-600 arch-arrow"></div>
+            <i data-id="167" data-lucide="chevron-down" class="w-4 h-4 text-surface-400 dark:text-surface-600 arch-arrow"></i>
+          </div>
+          <!-- Infrastructure Layer -->
+          <div data-id="168" class="layer-card bg-purple-50 dark:bg-purple-950/30 border-2 border-purple-300 dark:border-purple-700 rounded-xl p-5 md:p-6 shadow-sm">
+            <div data-id="169" class="flex items-center gap-2 mb-3">
+              <i data-id="170" data-lucide="hard-drive" class="w-5 h-5 text-purple-600 dark:text-purple-400"></i>
+              <h3 data-id="171" class="font-bold text-purple-800 dark:text-purple-300 text-base md:text-lg uppercase tracking-wide">Infrastructure Layer</h3>
+            </div>
+            <div data-id="172" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div data-id="173" class="bg-purple-100/60 dark:bg-purple-900/30 rounded-lg p-3">
+                <div data-id="174" class="flex items-center gap-1.5 text-xs font-bold text-purple-700 dark:text-purple-300 mb-1.5">
+                  <i data-id="175" data-lucide="database" class="w-3.5 h-3.5"></i> Data Store
+                </div>
+                <p data-id="176" class="text-[11px] text-purple-600 dark:text-purple-400 font-mono leading-relaxed">SQL Server 2019<br data-id="177">Entity Framework Core<br data-id="178">Repository Pattern</p>
+              </div>
+              <div data-id="179" class="bg-purple-100/60 dark:bg-purple-900/30 rounded-lg p-3">
+                <div data-id="180" class="flex items-center gap-1.5 text-xs font-bold text-purple-700 dark:text-purple-300 mb-1.5">
+                  <i data-id="181" data-lucide="radio-tower" class="w-3.5 h-3.5"></i> IoT Integration
+                </div>
+                <p data-id="182" class="text-[11px] text-purple-600 dark:text-purple-400 font-mono leading-relaxed">MQTT Broker<br data-id="183">OPC-UA Client<br data-id="184">Azure IoT Hub</p>
+              </div>
+              <div data-id="185" class="bg-purple-100/60 dark:bg-purple-900/30 rounded-lg p-3">
+                <div data-id="186" class="flex items-center gap-1.5 text-xs font-bold text-purple-700 dark:text-purple-300 mb-1.5">
+                  <i data-id="187" data-lucide="brain" class="w-3.5 h-3.5"></i> Analytics
+                </div>
+                <p data-id="188" class="text-[11px] text-purple-600 dark:text-purple-400 font-mono leading-relaxed">ML.NET Anomaly<br data-id="189">Detection Engine<br data-id="190">Predictive Models</p>
+              </div>
+              <div data-id="191" class="bg-purple-100/60 dark:bg-purple-900/30 rounded-lg p-3">
+                <div data-id="192" class="flex items-center gap-1.5 text-xs font-bold text-purple-700 dark:text-purple-300 mb-1.5">
+                  <i data-id="193" data-lucide="wifi" class="w-3.5 h-3.5"></i> Real-time
+                </div>
+                <p data-id="194" class="text-[11px] text-purple-600 dark:text-purple-400 font-mono leading-relaxed">SignalR Hub<br data-id="195">WebSocket Feeds<br data-id="196">Event Streaming</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tech Stack Summary -->
+          <div data-id="197" class="mt-8 bg-white dark:bg-surface-900 border border-surface-200 dark:border-surface-700 rounded-xl p-5 md:p-6">
+            <h3 data-id="198" class="font-bold text-surface-800 dark:text-surface-100 text-sm uppercase tracking-wider mb-4 flex items-center gap-2">
+              <i data-id="199" data-lucide="cpu" class="w-4 h-4 text-brand-500"></i> Technology Stack
+            </h3>
+            <div data-id="200" class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+              <div data-id="201" class="space-y-2">
+                <h4 data-id="202" class="font-semibold text-surface-700 dark:text-surface-300">Backend</h4>
+                <div data-id="203" class="space-y-1 text-surface-600 dark:text-surface-400 font-mono">
+                  <div data-id="204">.NET 8 SDK</div>
+                  <div data-id="205">ASP.NET Core MVC</div>
+                  <div data-id="206">Entity Framework Core</div>
+                  <div data-id="207">AutoMapper</div>
+                </div>
+              </div>
+              <div data-id="208" class="space-y-2">
+                <h4 data-id="209" class="font-semibold text-surface-700 dark:text-surface-300">Frontend</h4>
+                <div data-id="210" class="space-y-1 text-surface-600 dark:text-surface-400 font-mono">
+                  <div data-id="211">Razor Views</div>
+                  <div data-id="212">Bootstrap 5</div>
+                  <div data-id="213">Chart.js</div>
+                  <div data-id="214">SignalR Client</div>
+                </div>
+              </div>
+              <div data-id="215" class="space-y-2">
+                <h4 data-id="216" class="font-semibold text-surface-700 dark:text-surface-300">Data &amp; IoT</h4>
+                <div data-id="217" class="space-y-1 text-surface-600 dark:text-surface-400 font-mono">
+                  <div data-id="218">SQL Server 2019</div>
+                  <div data-id="219">MQTT / OPC-UA</div>
+                  <div data-id="220">Azure IoT Hub</div>
+                  <div data-id="221">Redis Cache</div>
+                </div>
+              </div>
+              <div data-id="222" class="space-y-2">
+                <h4 data-id="223" class="font-semibold text-surface-700 dark:text-surface-300">DevOps</h4>
+                <div data-id="224" class="space-y-1 text-surface-600 dark:text-surface-400 font-mono">
+                  <div data-id="225">Docker / K8s</div>
+                  <div data-id="226">Azure DevOps</div>
+                  <div data-id="227">Serilog Logging</div>
+                  <div data-id="228">xUnit Tests</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- FOOTER -->
+    <footer data-id="229" class="bg-surface-900 dark:bg-surface-950 text-surface-400 border-t border-surface-700 mt-auto">
+      <div data-id="230" class="max-w-7xl mx-auto px-4 md:px-6 py-5 flex flex-col md:flex-row items-center justify-between gap-2 text-xs">
+        <div data-id="231" class="flex items-center gap-2">
+          <i data-id="232" data-lucide="settings" class="w-4 h-4 text-brand-400"></i>
+          <span data-id="233" class="font-semibold text-surface-300">MachineMonitor</span>
+          <span data-id="234" class="text-surface-500">|</span>
+          <span data-id="235">Portfolio Demo</span>
+          <span data-id="236" class="text-surface-500">|</span>
+          <span data-id="237">Evas Edge AI LLC</span>
+        </div>
+        <div data-id="238" class="text-surface-500">Made by Copilot</div>
+      </div>
+    </footer>
+
+    <script>
+      // ===================== DATA =====================
+      const tables = [
+        {
+          name: 'Machines', icon: 'server', category: 'blue', label: 'Core Entity',
+          columns: [
+            { name: 'MachineId', type: 'INT', pk: true },
+            { name: 'MachineName', type: 'NVARCHAR(100)' },
+            { name: 'MachineCode', type: 'NVARCHAR(20)' },
+            { name: 'Status', type: 'NVARCHAR(20)', note: 'Active/Inactive/Maintenance' },
+            { name: 'Location', type: 'NVARCHAR(100)' },
+            { name: 'CompanyId', type: 'INT', fk: true },
+            { name: 'InstalledDate', type: 'DATETIME' },
+            { name: 'CreatedAt', type: 'DATETIME' },
+          ]
+        },
+        {
+          name: 'Operators', icon: 'user', category: 'blue', label: 'Core Entity',
+          columns: [
+            { name: 'OperatorId', type: 'INT', pk: true },
+            { name: 'OperatorCode', type: 'NVARCHAR(20)' },
+            { name: 'FirstName', type: 'NVARCHAR(50)' },
+            { name: 'LastName', type: 'NVARCHAR(50)' },
+            { name: 'Email', type: 'NVARCHAR(100)' },
+            { name: 'Status', type: 'NVARCHAR(20)' },
+            { name: 'CreatedAt', type: 'DATETIME' },
+          ]
+        },
+        {
+          name: 'Jobs', icon: 'briefcase', category: 'orange', label: 'Transaction',
+          columns: [
+            { name: 'JobId', type: 'INT', pk: true },
+            { name: 'JobCode', type: 'NVARCHAR(20)' },
+            { name: 'MachineId', type: 'INT', fk: true, ref: 'Machines' },
+            { name: 'OperatorId', type: 'INT', fk: true, ref: 'Operators' },
+            { name: 'StartTime', type: 'DATETIME' },
+            { name: 'EndTime', type: 'DATETIME' },
+            { name: 'Status', type: 'NVARCHAR(20)' },
+            { name: 'TargetCycles', type: 'INT' },
+          ]
+        },
+        {
+          name: 'MachineJobSessions', icon: 'play-circle', category: 'orange', label: 'Transaction',
+          columns: [
+            { name: 'SessionId', type: 'INT', pk: true },
+            { name: 'MachineId', type: 'INT', fk: true, ref: 'Machines' },
+            { name: 'JobId', type: 'INT', fk: true, ref: 'Jobs' },
+            { name: 'OperatorId', type: 'INT', fk: true, ref: 'Operators' },
+            { name: 'StartTime', type: 'DATETIME' },
+            { name: 'EndTime', type: 'DATETIME' },
+            { name: 'TotalCycles', type: 'INT' },
+            { name: 'Status', type: 'NVARCHAR(20)' },
+          ]
+        },
+        {
+          name: 'Alerts', icon: 'alert-triangle', category: 'red', label: 'Event',
+          columns: [
+            { name: 'AlertId', type: 'INT', pk: true },
+            { name: 'MachineId', type: 'INT', fk: true, ref: 'Machines' },
+            { name: 'AlertType', type: 'NVARCHAR(50)' },
+            { name: 'Severity', type: 'NVARCHAR(20)', note: 'Low/Medium/High/Critical' },
+            { name: 'Message', type: 'NVARCHAR(500)' },
+            { name: 'IsAcknowledged', type: 'BIT' },
+            { name: 'CreatedAt', type: 'DATETIME' },
+          ]
+        },
+        {
+          name: 'CycleEvents', icon: 'refresh-cw', category: 'purple', label: 'Time-Series',
+          columns: [
+            { name: 'CycleEventId', type: 'INT', pk: true },
+            { name: 'MachineId', type: 'INT', fk: true, ref: 'Machines' },
+            { name: 'JobId', type: 'INT', fk: true, ref: 'Jobs' },
+            { name: 'Timestamp', type: 'DATETIME' },
+            { name: 'CycleDuration', type: 'DECIMAL' },
+            { name: 'GoodCount', type: 'INT' },
+            { name: 'RejectCount', type: 'INT' },
+          ]
+        },
+        {
+          name: 'DowntimePeriods', icon: 'clock', category: 'red', label: 'Event',
+          columns: [
+            { name: 'DowntimePeriodId', type: 'INT', pk: true },
+            { name: 'MachineId', type: 'INT', fk: true, ref: 'Machines' },
+            { name: 'ReasonId', type: 'INT', fk: true, ref: 'DowntimeReasons' },
+            { name: 'StartTime', type: 'DATETIME' },
+            { name: 'EndTime', type: 'DATETIME' },
+            { name: 'Duration', type: 'INT', note: 'minutes' },
+            { name: 'Notes', type: 'NVARCHAR(500)' },
+          ]
+        },
+        {
+          name: 'DowntimeReasons', icon: 'list', category: 'green', label: 'Reference',
+          columns: [
+            { name: 'ReasonId', type: 'INT', pk: true },
+            { name: 'ReasonCode', type: 'NVARCHAR(20)' },
+            { name: 'Description', type: 'NVARCHAR(200)' },
+            { name: 'Category', type: 'NVARCHAR(50)' },
+          ]
+        },
+        {
+          name: 'OperatorSessions', icon: 'log-in', category: 'orange', label: 'Transaction',
+          columns: [
+            { name: 'SessionId', type: 'INT', pk: true },
+            { name: 'OperatorId', type: 'INT', fk: true, ref: 'Operators' },
+            { name: 'MachineId', type: 'INT', fk: true, ref: 'Machines' },
+            { name: 'LoginTime', type: 'DATETIME' },
+            { name: 'LogoutTime', type: 'DATETIME' },
+            { name: 'Duration', type: 'INT', note: 'minutes' },
+          ]
+        },
+        {
+          name: 'Reports', icon: 'file-text', category: 'green', label: 'Reference',
+          columns: [
+            { name: 'ReportId', type: 'INT', pk: true },
+            { name: 'ReportType', type: 'NVARCHAR(50)' },
+            { name: 'GeneratedAt', type: 'DATETIME' },
+            { name: 'GeneratedBy', type: 'NVARCHAR(100)' },
+            { name: 'Parameters', type: 'NVARCHAR(MAX)' },
+            { name: 'FilePath', type: 'NVARCHAR(500)' },
+          ]
+        },
+        {
+          name: 'ScrapEvents', icon: 'trash-2', category: 'red', label: 'Event',
+          columns: [
+            { name: 'ScrapEventId', type: 'INT', pk: true },
+            { name: 'MachineId', type: 'INT', fk: true, ref: 'Machines' },
+            { name: 'JobId', type: 'INT', fk: true, ref: 'Jobs' },
+            { name: 'Quantity', type: 'INT' },
+            { name: 'Reason', type: 'NVARCHAR(200)' },
+            { name: 'Timestamp', type: 'DATETIME' },
+          ]
+        },
+        {
+          name: 'VibrationReadings', icon: 'activity', category: 'purple', label: 'Time-Series',
+          columns: [
+            { name: 'ReadingId', type: 'INT', pk: true },
+            { name: 'MachineId', type: 'INT', fk: true, ref: 'Machines' },
+            { name: 'Timestamp', type: 'DATETIME' },
+            { name: 'XAxis', type: 'DECIMAL' },
+            { name: 'YAxis', type: 'DECIMAL' },
+            { name: 'ZAxis', type: 'DECIMAL' },
+            { name: 'Amplitude', type: 'DECIMAL' },
+            { name: 'AlertTriggered', type: 'BIT' },
+          ]
+        },
+      ];
+
+      const categoryColors = {
+        blue:   { border: 'border-blue-400 dark:border-blue-600', headerBg: 'bg-blue-500 dark:bg-blue-700', badgeBg: 'bg-blue-100 dark:bg-blue-900/50', badgeText: 'text-blue-700 dark:text-blue-300', dot: 'bg-blue-500' },
+        orange: { border: 'border-orange-400 dark:border-orange-600', headerBg: 'bg-orange-500 dark:bg-orange-700', badgeBg: 'bg-orange-100 dark:bg-orange-900/50', badgeText: 'text-orange-700 dark:text-orange-300', dot: 'bg-orange-500' },
+        red:    { border: 'border-red-400 dark:border-red-600', headerBg: 'bg-red-500 dark:bg-red-700', badgeBg: 'bg-red-100 dark:bg-red-900/50', badgeText: 'text-red-700 dark:text-red-300', dot: 'bg-red-500' },
+        green:  { border: 'border-green-400 dark:border-green-600', headerBg: 'bg-green-600 dark:bg-green-700', badgeBg: 'bg-green-100 dark:bg-green-900/50', badgeText: 'text-green-700 dark:text-green-300', dot: 'bg-green-500' },
+        purple: { border: 'border-purple-400 dark:border-purple-600', headerBg: 'bg-purple-500 dark:bg-purple-700', badgeBg: 'bg-purple-100 dark:bg-purple-900/50', badgeText: 'text-purple-700 dark:text-purple-300', dot: 'bg-purple-500' },
+      };
+
+      const relationships = [];
+      tables.forEach(t => {
+        t.columns.forEach(c => {
+          if (c.fk && c.ref) {
+            const parentTable = tables.find(pt => pt.name === c.ref);
+            const parentPK = parentTable ? parentTable.columns.find(pc => pc.pk) : null;
+            relationships.push({
+              child: t.name, childCat: t.category, fk: c.name,
+              parent: c.ref, parentCat: parentTable ? parentTable.category : 'blue',
+              pk: parentPK ? parentPK.name : 'Id'
+            });
+          }
+        });
+      });
+
+      // ===================== RENDER ERD CARDS =====================
+      const erdGrid = document.getElementById('erd-grid-8c1a');
+      const expandedCards = new Set();
+
+      function renderCards() {
+        erdGrid.innerHTML = '';
+        tables.forEach((table, idx) => {
+          const cc = categoryColors[table.category];
+          const isExpanded = expandedCards.has(idx);
+          const card = document.createElement('div');
+          card.className = `erd-card bg-white dark:bg-surface-900 border-t-4 ${cc.border} rounded-xl shadow-sm hover:shadow-md transition-all cursor-pointer overflow-hidden`;
+          card.dataset.index = idx;
+
+          const colCount = table.columns.length;
+          const pkCount = table.columns.filter(c=>c.pk).length;
+          const fkCount = table.columns.filter(c=>c.fk).length;
+
+          let columnsHtml = '';
+          if (isExpanded) {
+            columnsHtml = `<div class="px-3 pb-3 card-expand-enter"><div class="space-y-0.5">`;
+            table.columns.forEach(col => {
+              let rowBg = '';
+              let keyIcon = '';
+              if (col.pk) {
+                rowBg = 'bg-amber-50 dark:bg-amber-950/30';
+                keyIcon = '<span class="text-amber-500 text-xs font-bold" title="Primary Key">🔑</span>';
+              } else if (col.fk) {
+                rowBg = 'bg-blue-50 dark:bg-blue-950/20';
+                keyIcon = '<span class="text-blue-500 text-xs" title="Foreign Key">🔗</span>';
+              } else {
+                keyIcon = '<span class="w-4"></span>';
+              }
+              const noteHtml = col.note ? `<span class="text-[10px] text-surface-400 dark:text-surface-500 ml-1 italic hidden sm:inline">${col.note}</span>` : '';
+              const refHtml = col.ref ? `<span class="text-[10px] text-blue-500 dark:text-blue-400 ml-1">→ ${col.ref}</span>` : '';
+              columnsHtml += `
+                <div class="col-row ${rowBg}">
+                  ${keyIcon}
+                  <span class="font-mono text-surface-800 dark:text-surface-200 text-xs truncate">${col.name}${refHtml}${noteHtml}</span>
+                  <span class="font-mono text-surface-400 dark:text-surface-500 text-[10px] whitespace-nowrap">${col.type}</span>
+                </div>`;
+            });
+            columnsHtml += '</div></div>';
+          }
+
+          card.innerHTML = `
+            <div class="px-4 py-3 flex items-center justify-between">
+              <div class="flex items-center gap-2 min-w-0">
+                <i data-lucide="${table.icon}" class="w-4 h-4 flex-shrink-0 ${cc.badgeText}"></i>
+                <h3 class="font-bold text-sm text-surface-800 dark:text-surface-100 truncate">${table.name}</h3>
+              </div>
+              <div class="flex items-center gap-2 flex-shrink-0">
+                <span class="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full ${cc.badgeBg} ${cc.badgeText}">
+                  <span class="w-1.5 h-1.5 rounded-full ${cc.dot}"></span>
+                  ${table.label}
+                </span>
+                <i data-lucide="${isExpanded ? 'chevron-up' : 'chevron-down'}" class="w-4 h-4 text-surface-400"></i>
+              </div>
+            </div>
+            ${!isExpanded ? `<div class="px-4 pb-3 flex items-center gap-3 text-[10px] text-surface-500 dark:text-surface-400">
+              <span>${colCount} columns</span>
+              <span>${pkCount} PK</span>
+              ${fkCount > 0 ? `<span>${fkCount} FK</span>` : ''}
+            </div>` : ''}
+            ${columnsHtml}
+          `;
+          erdGrid.appendChild(card);
+        });
+        lucide.createIcons();
+        attachCardListeners();
+      }
+
+      function attachCardListeners() {
+        document.querySelectorAll('.erd-card').forEach(card => {
+          card.addEventListener('click', () => {
+            const idx = parseInt(card.dataset.index);
+            if (expandedCards.has(idx)) {
+              expandedCards.delete(idx);
+            } else {
+              expandedCards.add(idx);
+            }
+            renderCards();
+          });
+        });
+      }
+
+      // ===================== RENDER RELATIONSHIPS TABLE =====================
+      function renderRelationships() {
+        const tbody = document.getElementById('rel-tbody-5x3r');
+        tbody.innerHTML = '';
+        relationships.forEach((rel, i) => {
+          const cc = categoryColors[rel.childCat];
+          const pc = categoryColors[rel.parentCat];
+          const evenOdd = i % 2 === 0 ? 'bg-white dark:bg-surface-900' : 'bg-surface-50 dark:bg-surface-900/50';
+          const row = document.createElement('tr');
+          row.className = `${evenOdd} hover:bg-surface-100 dark:hover:bg-surface-800 transition-colors`;
+          row.innerHTML = `
+            <td class="px-4 py-2.5">
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full ${cc.dot}"></span>
+                <span class="font-medium text-surface-800 dark:text-surface-200 text-xs font-mono">${rel.child}</span>
+              </span>
+            </td>
+            <td class="px-4 py-2.5 font-mono text-xs text-blue-600 dark:text-blue-400">${rel.fk}</td>
+            <td class="text-center px-3 py-2.5 text-surface-400 dark:text-surface-500"><i data-lucide="arrow-right" class="w-4 h-4 inline"></i></td>
+            <td class="px-4 py-2.5">
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full ${pc.dot}"></span>
+                <span class="font-medium text-surface-800 dark:text-surface-200 text-xs font-mono">${rel.parent}</span>
+              </span>
+            </td>
+            <td class="px-4 py-2.5 font-mono text-xs text-amber-600 dark:text-amber-400">${rel.pk}</td>
+          `;
+          tbody.appendChild(row);
+        });
+        lucide.createIcons();
+      }
+
+      // ===================== TABS =====================
+      function switchTab(tabName) {
+        document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+        document.getElementById('tab-' + tabName).classList.remove('hidden');
+
+        document.querySelectorAll('.tab-nav-btn').forEach(btn => {
+          btn.classList.remove('tab-btn-active');
+          btn.classList.remove('text-white');
+          btn.classList.add('text-surface-400');
+        });
+        const activeBtn = document.querySelector(`.tab-nav-btn[data-tab="${tabName}"]`);
+        if (activeBtn) {
+          activeBtn.classList.add('tab-btn-active', 'text-white');
+          activeBtn.classList.remove('text-surface-400');
+        }
+
+        document.querySelectorAll('.mobile-tab-btn').forEach(btn => {
+          if (btn.dataset.tab === tabName) {
+            btn.className = 'mobile-tab-btn flex items-center gap-2 px-4 py-3 rounded-lg text-white bg-brand-600 font-medium text-sm';
+          } else {
+            btn.className = 'mobile-tab-btn flex items-center gap-2 px-4 py-3 rounded-lg text-surface-300 hover:bg-surface-800 font-medium text-sm';
+          }
+        });
+      }
+
+      document.querySelectorAll('.tab-nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      document.querySelectorAll('.mobile-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          switchTab(btn.dataset.tab);
+          document.getElementById('mobile-menu').classList.add('hidden');
+        });
+      });
+
+      // ===================== THEME TOGGLE =====================
+      const themeBtn = document.getElementById('theme-toggle-btn');
+      function setDark(isDark) {
+        document.documentElement.classList.toggle('dark', isDark);
+        localStorage.setItem('mm-theme', isDark ? 'dark' : 'light');
+      }
+      themeBtn.addEventListener('click', () => {
+        const isDark = !document.documentElement.classList.contains('dark');
+        setDark(isDark);
+      });
+      // init theme from localStorage or system preference
+      const savedTheme = localStorage.getItem('mm-theme');
+      if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        setDark(true);
+      }
+
+      // ===================== MOBILE MENU =====================
+      document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+        document.getElementById('mobile-menu').classList.remove('hidden');
+      });
+      document.getElementById('mobile-menu-close').addEventListener('click', () => {
+        document.getElementById('mobile-menu').classList.add('hidden');
+      });
+      document.getElementById('mobile-menu').addEventListener('click', (e) => {
+        if (e.target === document.getElementById('mobile-menu')) {
+          document.getElementById('mobile-menu').classList.add('hidden');
+        }
+      });
+
+      // ===================== INIT =====================
+      renderCards();
+      renderRelationships();
+      lucide.createIcons();
+    </script>
+</body>
+</html>
